@@ -23,7 +23,6 @@ import AnimatedColumnContact from "../../components/AnimatedColumnContact";
 
           <form
             id="contactForm"
-            action="/api/contact"
             method="POST"
             class="flex flex-col gap-4 p-4 bg-white"
             novalidate
@@ -40,7 +39,9 @@ import AnimatedColumnContact from "../../components/AnimatedColumnContact";
             <!-- Name -->
             <div class="flex flex-col gap-1">
               <div class="flex justify-between">
-                <label class="uppercase text-sm font-bold">Name</label>
+                <label for="name" class="uppercase text-sm font-bold"
+                  >Name</label
+                >
                 <span class="text-red-600 text-sm hidden" id="nameError"></span>
               </div>
 
@@ -56,7 +57,9 @@ import AnimatedColumnContact from "../../components/AnimatedColumnContact";
             <!-- Email -->
             <div class="flex flex-col gap-1">
               <div class="flex justify-between">
-                <label class="uppercase text-sm font-bold">Email</label>
+                <label for="email" class="uppercase text-sm font-bold"
+                  >Email</label
+                >
                 <span class="text-red-600 text-sm hidden" id="emailError"
                 ></span>
               </div>
@@ -72,9 +75,12 @@ import AnimatedColumnContact from "../../components/AnimatedColumnContact";
 
             <!-- Subject -->
             <div class="flex flex-col gap-1">
-              <label class="uppercase text-sm font-bold">Subject</label>
+              <label for="subject" class="uppercase text-sm font-bold"
+                >Subject</label
+              >
               <input
                 name="subject"
+                id="subject"
                 type="text"
                 class="border border-gray-300 px-3 py-2 focus:ring-1 focus:ring-black focus:border-black transition-all duration-300 ease-in-out"
                 required
@@ -83,49 +89,27 @@ import AnimatedColumnContact from "../../components/AnimatedColumnContact";
 
             <!-- Message -->
             <div class="flex flex-col gap-1">
-              <label class="uppercase text-sm font-bold">Message</label>
+              <label for="message" class="uppercase text-sm font-bold"
+                >Message</label
+              >
               <textarea
                 name="message"
+                id="message"
                 rows="5"
                 class="border border-gray-300 px-3 py-2 resize-none focus:ring-1 focus:ring-black focus:border-black transition-all duration-300 ease-in-out"
                 required></textarea>
             </div>
 
             <!-- GDPR -->
-            <label class="flex items-start gap-2 text-sm text-gray-600">
-              <span
-                class="relative w-5 h-5 border border-black overflow-hidden cursor-pointer shrink-0 peer-focus-visible:outline
-           peer-focus-visible:outline-2"
-              >
-                <input type="checkbox" class="peer sr-only" />
 
-                <!-- fill animation -->
-                <span
-                  class="absolute inset-0 bg-black origin-left scale-x-0
-      transition-transform duration-300
-      peer-checked:scale-x-100"
-                ></span>
-
-                <!-- check icon -->
-                <span
-                  class="absolute inset-0 flex items-center justify-center
-      text-white text-xs opacity-0
-      transition-opacity duration-200
-      peer-checked:opacity-100"
-                >
-                  ✓
-                </span>
-              </span>
-              <span class="">
-                I consent to having this website store my submitted information
-                so they can respond to my inquiry. See our <a
-                  href="/privacy"
-                  class="underline hover:opacity-70 transition-opacity duration-300 ease-in-out font-bold text-black"
-                >
-                  Privacy Policy</a
-                > for more</span
+            <span class="">
+              By sending this message you acknowledge the <a
+                href="/privacy"
+                class="underline hover:opacity-70 transition-opacity duration-300 ease-in-out font-bold text-black"
               >
-            </label>
+                Privacy Policy</a
+              ></span
+            >
 
             <!-- Submit -->
             <button
@@ -205,36 +189,42 @@ import AnimatedColumnContact from "../../components/AnimatedColumnContact";
 </Layout>
 
 <script>
-  document.addEventListener("DOMContentLoaded", () => {
-    const form = document.querySelector<HTMLFormElement>("#contactForm");
-    const success =
-      document.querySelector<HTMLParagraphElement>("#successMessage");
+  const form = document.getElementById("contactForm") as HTMLFormElement;
+  const success = document.getElementById("successMessage")!;
+  const WORKER_URL = "https://contact-worker.adam-kascak.workers.dev/";
 
-    if (!form) return;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); // stop the normal page-reloading submit
 
-    form.addEventListener("submit", async (event: SubmitEvent) => {
-      event.preventDefault();
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
 
-      const data = new FormData(form);
+    const button = form.querySelector(
+      "button[type=submit]",
+    ) as HTMLButtonElement;
+    button.disabled = true;
 
-      try {
-        const response = await fetch("/api/contact", {
-          method: "POST",
-          body: data,
-        });
+    const data = Object.fromEntries(new FormData(form));
 
-        if (!response.ok) {
-          throw new Error("Request failed");
-        }
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-        form.reset();
+      if (!res.ok) throw new Error();
 
-        if (success) {
-          success.classList.remove("hidden");
-        }
-      } catch (error) {
-        console.error("Form submission error:", error);
-      }
-    });
+      success.classList.remove("hidden");
+      form.reset();
+    } catch {
+      alert(
+        "Something went wrong. Please email me directly at info@adamkascak.com.",
+      );
+    } finally {
+      button.disabled = false;
+    }
   });
 </script>
